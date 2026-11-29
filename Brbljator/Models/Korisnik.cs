@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace Brbljator.Models;
 
 // SCRUM-17: tablica Korisnik
-// "partial" znači da se klasa može nastaviti u drugoj datoteci (Korisnik.Login.cs radi Ivan).
-public partial class Korisnik
+// S: samo podaci; logika prijave je u Services/Prijava
+public class Korisnik
 {
     [Key]                                   // SCRUM-47: primarni ključ IDUser
     public int IDUser { get; set; }
