@@ -1,8 +1,7 @@
 using System.Security.Claims;
-using Brbljator.Data;
+using Brbljator.Services.Prijava;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Brbljator.Controllers;
 
@@ -11,41 +10,23 @@ namespace Brbljator.Controllers;
 [ApiController]
 [Route("api/admin/korisnici")]
 [Authorize(Roles = "Admin")]
-public class AdminController(BrbljatorDbContext db) : ControllerBase
+public class AdminController(IAdminServis servis) : ControllerBase
 {
     // SCRUM-44: GET /api/admin/korisnici – popis svih korisnika
     [HttpGet]
-    public async Task<IActionResult> Popis()
-    {
-        var korisnici = await db.Korisnici
-            .OrderBy(k => k.KorisnickoIme)
-            .Select(k => new
-            {
-                id = k.IDUser,
-                korisnickoIme = k.KorisnickoIme,
-                email = k.Email,
-                isAdmin = k.IsAdmin,
-                blokiran = k.Blokiran
-            })
-            .ToListAsync();
-
-        return Ok(korisnici);
-    }
+    public async Task<IActionResult> Popis() => Ok(await servis.SviAsync());
 
     // SCRUM-16: PUT /api/admin/korisnici/{id}/blokiran   tijelo: true ili false
     [HttpPut("{id:int}/blokiran")]
     public async Task<IActionResult> PostaviBlokiran(int id, [FromBody] bool blokiran)
     {
         var mojId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        if (id == mojId)
-            return BadRequest(new { poruka = "Ne možete blokirati vlastiti račun." });
 
-        var korisnik = await db.Korisnici.FindAsync(id);
-        if (korisnik is null)
-            return NotFound(new { poruka = "Korisnik ne postoji." });
-
-        korisnik.Blokiran = blokiran;
-        await db.SaveChangesAsync();
-        return NoContent();
+        return await servis.PostaviBlokiranAsync(mojId, id, blokiran) switch
+        {
+            RezultatBlokiranja.VlastitiRacun => BadRequest(new { poruka = "Ne možete blokirati vlastiti račun." }),
+            RezultatBlokiranja.NePostoji => NotFound(new { poruka = "Korisnik ne postoji." }),
+            _ => NoContent()
+        };
     }
 }
