@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Brbljator – moje fraze</title>
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+    <main class="kartica siroka">
+        <div class="zaglavlje">
+            <h1>Moje fraze</h1>
+            <a href="pocetna.html">Natrag</a>
+        </div>
+
+        <form id="forma">
+            <label>Jezik
+                <select id="jezik" required>
+                    <option value="">– odaberite –</option>
+                </select>
+            </label>
+            <label>Fraza
+                <input id="tekst" maxlength="300" required>
+            </label>
+            <label>Prijevod
+                <input id="znacenje" maxlength="300" required>
+            </label>
+            <label>Situacija (neobavezno)
+                <input id="situacija" maxlength="300">
+            </label>
+            <button type="submit">Dodaj frazu</button>
+            <p id="poruka" class="greska" role="alert"></p>
+        </form>
+
+        <table>
+            <thead>
+                <tr><th>Fraza</th><th>Prijevod</th><th>Jezik</th><th>Situacija</th></tr>
+            </thead>
+            <tbody id="tablica"></tbody>
+        </table>
+    </main>
+
+    <script>
+        const jezik = document.getElementById("jezik");
+        const tekst = document.getElementById("tekst");
+        const znacenje = document.getElementById("znacenje");
+        const situacija = document.getElementById("situacija");
+        const poruka = document.getElementById("poruka");
+        const tablica = document.getElementById("tablica");
+
+        async function dohvati(url) {
+            const odgovor = await fetch(url);
+            if (odgovor.status === 401) { location.href = "index.html"; }   // nije prijavljen
+            if (!odgovor.ok) throw new Error(url);
+            return odgovor.json();
+        }
+
+        async function ucitajJezike() {
+            for (const j of await dohvati("/api/jezici"))
+                jezik.add(new Option(j.naziv, j.id));
+        }
+
+        async function ucitajFraze() {
+            const fraze = await dohvati("/api/fraze");
+            tablica.replaceChildren();
+
+            for (const f of fraze) {
+                const red = tablica.insertRow();
+                for (const vrijednost of [f.tekst, f.znacenje, f.jezik, f.situacija ?? ""])
+                    red.insertCell().textContent = vrijednost;   // textContent – zaštita od ubacivanja HTML-a
+            }
+        }
+
+        document.getElementById("forma").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            poruka.textContent = "";
+
+            const odgovor = await fetch("/api/fraze", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    jezikID: Number(jezik.value),
+                    tekst: tekst.value,
+                    znacenje: znacenje.value,
+                    situacija: situacija.value
+                })
+            });
+            if (odgovor.status === 401) { location.href = "index.html"; return; }
+
+            if (!odgovor.ok) {
+                const podaci = await odgovor.json().catch(() => ({}));
+                poruka.textContent = podaci.poruka ?? "Spremanje nije uspjelo.";
+                return;
+            }
+
+            // Jezik ostaje odabran radi bržeg unosa više fraza
+            tekst.value = znacenje.value = situacija.value = "";
+            tekst.focus();
+            await ucitajFraze();
+        });
+
+        ucitajJezike();
+        ucitajFraze();
+    </script>
+</body>
+</html>
