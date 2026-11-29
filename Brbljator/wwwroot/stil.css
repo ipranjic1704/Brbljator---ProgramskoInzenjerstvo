@@ -53,3 +53,16 @@ button.opasno { background: #dc2626; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
 th { background: #f8fafc; }
+
+select {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 10px;
+    font-size: 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+}
+
+#forma + table { margin-top: 16px; }
