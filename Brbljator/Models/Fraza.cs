@@ -25,4 +25,7 @@ public class Fraza
     public string? Situacija { get; set; }        // gdje je fraza čuta (trgovina, liječnik...)
 
     public DateTime DatumUnosa { get; set; } = DateTime.UtcNow;
+
+    // Obrisana fraza se ne briše iz baze, da rezultati starih kvizova ostanu točni
+    public bool Obrisana { get; set; }
 }
