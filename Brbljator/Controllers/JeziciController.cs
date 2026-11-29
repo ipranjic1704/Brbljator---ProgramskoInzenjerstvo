@@ -1,20 +1,15 @@
-using Brbljator.Data;
+using Brbljator.Services.Fraze;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Brbljator.Controllers;
 
 [ApiController]
 [Route("api/jezici")]
 [Authorize]
-public class JeziciController(BrbljatorDbContext db) : ControllerBase
+public class JeziciController(IJezikCitanje jezici) : ControllerBase
 {
     // GET /api/jezici – popis jezika za padajući izbornik
     [HttpGet]
-    public async Task<IActionResult> Popis() =>
-        Ok(await db.Jezici
-            .OrderBy(j => j.Naziv)
-            .Select(j => new { id = j.JezikID, naziv = j.Naziv })
-            .ToListAsync());
+    public async Task<IActionResult> Popis() => Ok(await jezici.SviAsync());
 }
