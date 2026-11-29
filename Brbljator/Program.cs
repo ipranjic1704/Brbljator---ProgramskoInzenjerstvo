@@ -1,4 +1,5 @@
-using Brbljator.Data;
+﻿using Brbljator.Data;
+using Brbljator.Services.Kvizovi;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Brbljator.Services.Fraze;
@@ -33,6 +34,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddKvizovi();
 
 builder.Services.AddFraze();
 
