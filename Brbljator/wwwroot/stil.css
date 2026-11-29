@@ -66,3 +66,13 @@ select {
 }
 
 #forma + table { margin-top: 16px; }
+
+/* Kviz */
+.pitanje { font-size: 22px; font-weight: 600; text-align: center; }
+.tocno { color: #15803d; font-weight: 600; }
+.izbori { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.stupci { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+#kviz form button { margin-top: 12px; }
+button:disabled { opacity: .55; cursor: default; }
+button.odabran { outline: 3px solid #f59e0b; }
+button.pogodak { background: #15803d; }
