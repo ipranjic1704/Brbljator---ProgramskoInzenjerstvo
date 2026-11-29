@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Brbljator – kviz</title>
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+    <main class="kartica siroka">
+        <div class="zaglavlje">
+            <h1>Kviz</h1>
+            <a href="pocetna.html">Natrag</a>
+        </div>
+
+        <form id="forma">
+            <label>Jezik
+                <select id="jezik" required>
+                    <option value="">– odaberite –</option>
+                </select>
+            </label>
+            <label>Tip kviza
+                <select id="tip">
+                    <option value="FlipCard">FlipCard (okretanje kartica)</option>
+                    <option value="Abcd">ABCD odabir</option>
+                    <option value="Upisivanje">Upisivanje prijevoda</option>
+                    <option value="Povezivanje">Povezivanje fraze s prijevodom</option>
+                </select>
+            </label>
+            <label>Broj pitanja (1–20)
+                <input id="broj" type="number" min="1" max="20" value="10" required>
+            </label>
+            <button type="submit">Započni kviz</button>
+        </form>
+
+        <section id="kviz"></section>
+        <p id="poruka" class="greska" role="alert"></p>
+    </main>
+
+    <script>
+        const forma = document.getElementById("forma");
+        const jezik = document.getElementById("jezik");
+        const podrucje = document.getElementById("kviz");
+        const poruka = document.getElementById("poruka");
+
+        let kviz;         // odgovor servera: { id, tip, pitanja, ponudjeni }
+        let indeks = 0;   // trenutno pitanje
+
+        // Sav tekst ide preko textContent – zaštita od ubacivanja HTML-a
+        function element(vrsta, tekst, klasa) {
+            const e = document.createElement(vrsta);
+            if (tekst) e.textContent = tekst;
+            if (klasa) e.className = klasa;
+            return e;
+        }
+
+        function gumb(tekst, akcija, klasa) {
+            const g = element("button", tekst, klasa);
+            g.type = "button";
+            g.addEventListener("click", akcija);
+            return g;
+        }
+
+        async function posalji(url, tijelo) {
+            poruka.textContent = "";
+            const odgovor = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(tijelo)
+            });
+            if (odgovor.status === 401) { location.href = "index.html"; return null; }
+
+            const podaci = await odgovor.json().catch(() => ({}));
+            if (!odgovor.ok) {
+                poruka.textContent = podaci.poruka ?? "Zahtjev nije uspio.";
+                return null;
+            }
+            return podaci;
+        }
+
+        const odgovori = (frazaId, tijelo) =>
+            posalji(`/api/kvizovi/${kviz.id}/odgovori`, { frazaId, ...tijelo });
+
+        function ishod(rezultat) {
+            return element("p",
+                rezultat.tocno ? "Točno!" : `Netočno. Točan odgovor: ${rezultat.tocanOdgovor}`,
+                rezultat.tocno ? "tocno" : "greska");
+        }
+
+        function dalje(rezultat) {
+            const g = gumb(rezultat.zavrsen ? "Završi" : "Sljedeće pitanje", () => {
+                if (rezultat.zavrsen) { zavrsi(); return; }
+                indeks++;
+                prikaziPitanje();
+            });
+            podrucje.append(g);
+            g.focus();
+        }
+
+        // Ovdje dolazi prikaz rezultata (zaseban story); kviz.id je ID završenog kviza
+        function zavrsi() {
+            podrucje.replaceChildren(
+                element("p", "Kviz je završen."),
+                gumb("Novi kviz", () => { podrucje.replaceChildren(); forma.hidden = false; }));
+        }
+
+        function prikaziPitanje() {
+            const p = kviz.pitanja[indeks];
+            podrucje.replaceChildren(
+                element("p", `Pitanje ${indeks + 1} / ${kviz.pitanja.length}`),
+                element("p", p.tekst, "pitanje"));
+
+            ({ FlipCard: flipCard, Abcd: abcd, Upisivanje: upisivanje })[kviz.tip](p);
+        }
+
+        function flipCard(p) {
+            const okreni = gumb("Okreni karticu", () => {
+                const ocjene = element("div", null, "izbori");
+                const ocijeni = async (znam) => {
+                    const rezultat = await odgovori(p.frazaId, { znam });
+                    if (!rezultat) return;
+                    if (rezultat.zavrsen) { zavrsi(); return; }
+                    indeks++;
+                    prikaziPitanje();
+                };
+                ocjene.append(
+                    gumb("Znam", () => ocijeni(true)),
+                    gumb("Ne znam", () => ocijeni(false), "sporedni"));
+                okreni.replaceWith(element("p", p.znacenje, "pitanje"), ocjene);
+            });
+            podrucje.append(okreni);
+        }
+
+        function abcd(p) {
+            const izbori = element("div", null, "izbori");
+            p.opcije.forEach((opcija, i) => {
+                izbori.append(gumb(`${"ABCD"[i]}) ${opcija}`, async () => {
+                    izbori.querySelectorAll("button").forEach(b => b.disabled = true);
+                    const rezultat = await odgovori(p.frazaId, { odgovor: opcija });
+                    if (!rezultat) { izbori.querySelectorAll("button").forEach(b => b.disabled = false); return; }
+                    podrucje.append(ishod(rezultat));
+                    dalje(rezultat);
+                }));
+            });
+            podrucje.append(izbori);
+        }
+
+        function upisivanje(p) {
+            const unos = element("form");
+            const polje = element("input");
+            polje.required = true;
+            polje.maxLength = 300;
+            polje.placeholder = "Upišite prijevod";
+            const provjeri = element("button", "Provjeri");
+            unos.append(polje, provjeri);
+
+            unos.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                provjeri.disabled = true;
+                const rezultat = await odgovori(p.frazaId, { odgovor: polje.value });
+                if (!rezultat) { provjeri.disabled = false; return; }
+                polje.disabled = true;
+                podrucje.append(ishod(rezultat));
+                dalje(rezultat);
+            });
+
+            podrucje.append(unos);
+            polje.focus();
+        }
+
+        // Povezivanje: klik na frazu, zatim klik na prijevod
+        function povezivanje() {
+            let odabrana = null;   // { pitanje, gumb }
+            let ceka = false;      // sprječava dvostruko slanje
+
+            const lijevo = element("div", null, "izbori");
+            const desno = element("div", null, "izbori");
+            const stanje = element("div");
+
+            for (const p of kviz.pitanja) {
+                const g = gumb(p.tekst, () => {
+                    lijevo.querySelectorAll("button").forEach(b => b.classList.remove("odabran"));
+                    g.classList.add("odabran");
+                    odabrana = { pitanje: p, gumb: g };
+                });
+                lijevo.append(g);
+            }
+
+            for (const prijevod of kviz.ponudjeni) {
+                const g = gumb(prijevod, async () => {
+                    if (ceka) return;
+                    if (!odabrana) { poruka.textContent = "Prvo odaberite frazu."; return; }
+
+                    ceka = true;
+                    const { pitanje, gumb: lijeviGumb } = odabrana;
+                    const rezultat = await odgovori(pitanje.frazaId, { odgovor: prijevod });
+                    ceka = false;
+                    if (!rezultat) return;
+
+                    odabrana = null;
+                    lijeviGumb.disabled = true;
+                    lijeviGumb.classList.remove("odabran");
+                    lijeviGumb.classList.add(rezultat.tocno ? "pogodak" : "opasno");
+
+                    // Iskorišteni (točan) prijevod više se ne može odabrati
+                    const iskoristen = [...desno.children]
+                        .find(b => !b.disabled && b.textContent === (rezultat.tocno ? prijevod : rezultat.tocanOdgovor));
+                    if (iskoristen) iskoristen.disabled = true;
+
+                    stanje.replaceChildren(ishod(rezultat));
+                    if (rezultat.zavrsen) stanje.append(gumb("Završi", zavrsi));
+                });
+                desno.append(g);
+            }
+
+            const stupci = element("div", null, "stupci");
+            stupci.append(lijevo, desno);
+            podrucje.replaceChildren(element("p", "Odaberite frazu, zatim njezin prijevod."), stupci, stanje);
+        }
+
+        forma.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const rezultat = await posalji("/api/kvizovi", {
+                tip: document.getElementById("tip").value,
+                jezikID: Number(jezik.value),
+                brojPitanja: Number(document.getElementById("broj").value)
+            });
+            if (!rezultat) return;
+
+            kviz = rezultat;
+            indeks = 0;
+            forma.hidden = true;
+            if (kviz.tip === "Povezivanje") povezivanje();
+            else prikaziPitanje();
+        });
+
+        (async () => {
+            const odgovor = await fetch("/api/jezici");
+            if (odgovor.status === 401) { location.href = "index.html"; return; }
+            for (const j of await odgovor.json())
+                jezik.add(new Option(j.naziv, j.id));
+        })();
+    </script>
+</body>
+</html>
