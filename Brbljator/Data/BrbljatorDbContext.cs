@@ -8,6 +8,8 @@ public class BrbljatorDbContext(DbContextOptions<BrbljatorDbContext> options) : 
     public DbSet<Korisnik> Korisnici => Set<Korisnik>();
     public DbSet<Jezik> Jezici => Set<Jezik>();
     public DbSet<Fraza> Fraze => Set<Fraza>();
+    public DbSet<Kviz> Kvizovi => Set<Kviz>();
+    public DbSet<KvizFraza> KvizFraze => Set<KvizFraza>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -34,6 +36,40 @@ public class BrbljatorDbContext(DbContextOptions<BrbljatorDbContext> options) : 
             .WithMany(j => j.Fraze)
             .HasForeignKey(f => f.JezikID)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Tablice za kviz
+        modelBuilder.Entity<Kviz>().ToTable("Kviz");
+        modelBuilder.Entity<KvizFraza>().ToTable("KvizFraza");
+
+        // Tip se u bazi sprema kao tekst (npr. "Abcd"), ne kao broj
+        modelBuilder.Entity<Kviz>().Property(k => k.Tip).HasConversion<string>();
+
+        modelBuilder.Entity<Kviz>()
+            .HasOne(k => k.Korisnik)
+            .WithMany()
+            .HasForeignKey(k => k.UserID)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Kviz>()
+            .HasOne(k => k.Jezik)
+            .WithMany()
+            .HasForeignKey(k => k.JezikID)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<KvizFraza>().HasKey(kf => new { kf.KvizID, kf.FrazaID });
+
+        modelBuilder.Entity<KvizFraza>()
+            .HasOne(kf => kf.Kviz)
+            .WithMany(k => k.Pitanja)
+            .HasForeignKey(kf => kf.KvizID)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Cascade je potreban za brisanje korisnika (briše i njegove fraze)
+        modelBuilder.Entity<KvizFraza>()
+            .HasOne(kf => kf.Fraza)
+            .WithMany()
+            .HasForeignKey(kf => kf.FrazaID)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // SCRUM-58: početni jezici
         modelBuilder.Entity<Jezik>().HasData(
