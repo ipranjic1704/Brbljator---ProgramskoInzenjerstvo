@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Brbljator – statistika</title>
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+    <main class="kartica siroka">
+        <div class="zaglavlje">
+            <h1>Statistika</h1>
+            <a href="pocetna.html">Natrag</a>
+        </div>
+
+        <p id="ukupno"></p>
+        <table id="tablica" hidden>
+            <thead>
+                <tr><th>Jezik</th><th>Kvizovi</th><th>Točni odgovori</th><th>Uspjeh</th><th>Zadnji kviz</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <p id="poruka" class="greska" role="alert"></p>
+    </main>
+
+    <script>
+        const postotak = (tocnih, pitanja) => pitanja ? `${Math.round(100 * tocnih / pitanja)} %` : "–";
+        const zbroj = (redci, polje) => redci.reduce((s, r) => s + r[polje], 0);
+
+        (async () => {
+            const odgovor = await fetch("/api/statistika");
+            if (odgovor.status === 401) { location.href = "index.html"; return; }
+            if (!odgovor.ok) {
+                document.getElementById("poruka").textContent = "Statistiku nije moguće učitati.";
+                return;
+            }
+
+            const redci = await odgovor.json();
+            const ukupno = document.getElementById("ukupno");
+            if (redci.length === 0) {
+                ukupno.textContent = "Još niste završili nijedan kviz.";
+                return;
+            }
+
+            const tocnih = zbroj(redci, "brojTocnih");
+            const pitanja = zbroj(redci, "brojPitanja");
+            ukupno.textContent = `Ukupno kvizova: ${zbroj(redci, "brojKvizova")}, ` +
+                `točnih odgovora: ${tocnih} / ${pitanja} (${postotak(tocnih, pitanja)})`;
+
+            const tijelo = document.querySelector("#tablica tbody");
+            for (const r of redci) {
+                const redak = tijelo.insertRow();
+                // SQLite ne čuva oznaku UTC, pa se "Z" dodaje ovdje
+                const datum = new Date(r.zadnjiKviz.endsWith("Z") ? r.zadnjiKviz : r.zadnjiKviz + "Z");
+                for (const vrijednost of [r.jezik, r.brojKvizova, `${r.brojTocnih} / ${r.brojPitanja}`,
+                        postotak(r.brojTocnih, r.brojPitanja), datum.toLocaleDateString("hr-HR")])
+                    redak.insertCell().textContent = vrijednost;
+            }
+            document.getElementById("tablica").hidden = false;
+        })();
+    </script>
+</body>
+</html>
