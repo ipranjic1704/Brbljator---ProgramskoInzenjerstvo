@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Brbljator.Data;
 using Brbljator.Models;
+using Brbljator.Services.Kvizovi;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,13 +10,13 @@ namespace Brbljator.Controllers;
 
 public record NoviKvizZahtjev(TipKviza? Tip, int JezikID, int? BrojPitanja);
 
-// Znam se koristi samo za FlipCard, Odgovor za ostale tipove
-public record OdgovorZahtjev(int FrazaID, string? Odgovor, bool? Znam);
-
 [ApiController]
 [Route("api/kvizovi")]
 [Authorize]
-public class KvizoviController(BrbljatorDbContext db) : ControllerBase
+public class KvizoviController(
+    BrbljatorDbContext db,
+    IEnumerable<ProvjeraOdgovora> provjere,
+    IEnumerable<IReakcijaNaZavrsenKviz> reakcije) : ControllerBase
 {
     private const int ZadaniBrojPitanja = 10;
     private const int NajvisePitanja = 20;
@@ -99,43 +100,46 @@ public class KvizoviController(BrbljatorDbContext db) : ControllerBase
         if (pitanje.Tocno is not null)
             return Conflict(new { poruka = "Na ovo pitanje već je odgovoreno." });
 
-        if (kviz.Tip == TipKviza.FlipCard)
-        {
-            // Korisnik sam procjenjuje je li znao
-            if (zahtjev.Znam is not { } znam)
-                return BadRequest(new { poruka = "Označite znate li frazu." });
-            pitanje.Tocno = znam;
-        }
-        else
-        {
-            var odgovor = zahtjev.Odgovor?.Trim() ?? "";
-            if (odgovor.Length is 0 or > 300)
-                return BadRequest(new { poruka = "Unesite odgovor (najviše 300 znakova)." });
+        // L: kontroler ne zna koju konkretnu provjeru koristi
+        var provjera = provjere.Single(p => p.Podrzava(kviz.Tip));
+        var rezultat = provjera.Provjeri(zahtjev, await Prihvaceni(pitanje.Fraza, kviz.JezikID));
+        if (rezultat.Greska is not null)
+            return BadRequest(new { poruka = rezultat.Greska });
 
-            // Ista fraza može imati više prijevoda – priznaje se bilo koji od njih
-            var mojeFraze = await db.Fraze
-                .AsNoTracking()
-                .Where(f => f.UserID == MojId && f.JezikID == kviz.JezikID && !f.Obrisana)
-                .ToListAsync();
-
-            var trazena = Kviz.Normaliziraj(pitanje.Fraza.Tekst);
-            var prihvaceni = mojeFraze
-                .Where(f => Kviz.Normaliziraj(f.Tekst) == trazena)
-                .Select(f => f.Znacenje)
-                .Append(pitanje.Fraza.Znacenje)
-                .Select(Kviz.Normaliziraj);
-
-            pitanje.Odgovor = odgovor;
-            pitanje.Tocno = prihvaceni.Contains(Kviz.Normaliziraj(odgovor));
-        }
+        pitanje.Odgovor = rezultat.Odgovor;
+        pitanje.Tocno = rezultat.Tocno;
 
         var zavrsen = kviz.Pitanja.All(p => p.Tocno is not null);
         if (zavrsen)
             kviz.DatumZavrsetka = DateTime.UtcNow;
 
+        // Odgovor i reakcije na završen kviz spremaju se zajedno ili nikako
+        await using var transakcija = await db.Database.BeginTransactionAsync();
         await db.SaveChangesAsync();
+        if (zavrsen)
+        {
+            foreach (var reakcija in reakcije)
+                await reakcija.ObradiAsync(kviz);
+        }
+        await transakcija.CommitAsync();
 
         return Ok(new { tocno = pitanje.Tocno, tocanOdgovor = pitanje.Fraza.Znacenje, zavrsen });
+    }
+
+    // Ista fraza može imati više prijevoda – priznaje se bilo koji od njih
+    private async Task<List<string>> Prihvaceni(Fraza fraza, int jezikId)
+    {
+        var mojeFraze = await db.Fraze
+            .AsNoTracking()
+            .Where(f => f.UserID == MojId && f.JezikID == jezikId && !f.Obrisana)
+            .ToListAsync();
+
+        var trazena = Kviz.Normaliziraj(fraza.Tekst);
+        return mojeFraze
+            .Where(f => Kviz.Normaliziraj(f.Tekst) == trazena)
+            .Select(f => f.Znacenje)
+            .Append(fraza.Znacenje)
+            .ToList();
     }
 
     // Točan prijevod + 3 netočna, izmiješano

@@ -5,7 +5,9 @@ Aplikacija za učenje jezika – ASP.NET Core Web API (.NET 8), Entity Framework
 ## Pokretanje
 1. `git clone` repozitorija
 2. Otvori `Brbljator.sln` u Visual Studiju 2022/2026 (potreban .NET 8 SDK)
-3. F5 – baza `brbljator.db` kreira se automatski pri prvom pokretanju (tablice Korisnik, Jezik, Fraza + početni podaci)
+3. F5 – baza `brbljator.db` kreira se automatski pri prvom pokretanju (tablice Korisnik, Jezik, Fraza, Kviz, KvizFraza, Statistika + početni podaci)
+
+Postojeća baza ne dobiva nove tablice automatski, pa je nakon izmjene modela treba kreirati ispočetka.
 
 Bazu ispočetka: zaustavi aplikaciju, obriši `Brbljator/brbljator.db*` i pokreni ponovno.
 

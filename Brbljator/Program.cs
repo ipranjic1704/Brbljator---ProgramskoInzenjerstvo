@@ -2,6 +2,8 @@ using Brbljator.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Brbljator.Services.Fraze;
+using Brbljator.Services.Kvizovi;
+using Brbljator.Services.Statistike;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +37,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 
 builder.Services.AddFraze();
+builder.Services.AddKvizovi();
+builder.Services.AddStatistika();
 
 var app = builder.Build();
 
