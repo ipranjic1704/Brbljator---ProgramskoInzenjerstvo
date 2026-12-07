@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Brbljator – registracija</title>
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+    <!-- SCRUM-36: ekran za registraciju -->
+    <main class="kartica">
+        <h1>Novi račun</h1>
+        <form id="forma">
+            <label>Korisničko ime
+                <input id="ime" autocomplete="username" minlength="3" maxlength="50" required>
+            </label>
+            <label>E-mail
+                <input id="email" type="email" autocomplete="email" maxlength="100" required>
+            </label>
+            <label>Lozinka (barem 6 znakova, slovo i brojka)
+                <input id="lozinka" type="password" autocomplete="new-password" minlength="6" maxlength="100" required>
+            </label>
+            <label>Ponovite lozinku
+                <input id="ponovljena" type="password" autocomplete="new-password" required>
+            </label>
+            <button type="submit">Registriraj se</button>
+            <p id="poruka" class="greska" role="alert"></p>
+        </form>
+        <p>Već imate račun? <a href="index.html">Prijavite se</a></p>
+    </main>
+
+    <script>
+        const ime = document.getElementById("ime");
+        const email = document.getElementById("email");
+        const lozinka = document.getElementById("lozinka");
+        const ponovljena = document.getElementById("ponovljena");
+        const poruka = document.getElementById("poruka");
+
+        document.getElementById("forma").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            poruka.textContent = "";
+
+            // Ova provjera postoji samo u pregledniku; ostala pravila provjerava poslužitelj
+            if (lozinka.value !== ponovljena.value) {
+                poruka.textContent = "Lozinke se ne podudaraju.";
+                ponovljena.focus();
+                return;
+            }
+
+            const odgovor = await fetch("/api/auth/registracija", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ korisnickoIme: ime.value, email: email.value, lozinka: lozinka.value })
+            });
+            const podaci = await odgovor.json().catch(() => ({}));
+
+            if (!odgovor.ok) {
+                poruka.textContent = podaci.poruka ?? "Registracija nije uspjela.";
+                return;
+            }
+
+            // Novi korisnik je odmah prijavljen
+            location.href = "pocetna.html";
+        });
+    </script>
+</body>
+</html>
