@@ -27,6 +27,13 @@
                     <option value="Povezivanje">Povezivanje fraze s prijevodom</option>
                 </select>
             </label>
+            <!-- STRATEGY: način odabira pitanja -->
+            <label>Odabir pitanja
+                <select id="odabir">
+                    <option value="Nasumicno">Nasumično</option>
+                    <option value="PoGreskama">Prvo fraze u kojima najviše griješim</option>
+                </select>
+            </label>
             <label>Broj pitanja (1–20)
                 <input id="broj" type="number" min="1" max="20" value="10" required>
             </label>
@@ -97,11 +104,38 @@
             g.focus();
         }
 
-        // Ovdje dolazi prikaz rezultata (zaseban story); kviz.id je ID završenog kviza
-        function zavrsi() {
+        // SCRUM-25: rezultat na kraju kviza
+        async function zavrsi() {
+            const novi = gumb("Novi kviz", () => { podrucje.replaceChildren(); forma.hidden = false; });
+            novi.style.marginTop = "16px";
+
+            const odgovor = await fetch(`/api/kvizovi/${kviz.id}/rezultat`);
+            if (odgovor.status === 401) { location.href = "index.html"; return; }
+            if (!odgovor.ok) {
+                podrucje.replaceChildren(element("p", "Kviz je završen."), novi);
+                return;
+            }
+
+            const r = await odgovor.json();
+            const tablica = element("table");
+            const zaglavlje = tablica.createTHead().insertRow();
+            for (const naslov of ["Fraza", "Točan prijevod", "Vaš odgovor", ""])
+                zaglavlje.append(element("th", naslov));
+
+            const tijelo = tablica.createTBody();
+            for (const p of r.pitanja) {
+                const red = tijelo.insertRow();
+                // Kod FlipCarda nema upisanog odgovora, samo samoprocjena
+                const odgovor = p.odgovor ?? (p.tocno ? "znam" : "ne znam");
+                for (const vrijednost of [p.tekst, p.znacenje, odgovor, p.tocno ? "✓" : "✗"])
+                    red.insertCell().textContent = vrijednost;
+                red.lastChild.className = p.tocno ? "tocno" : "greska";
+            }
+
             podrucje.replaceChildren(
-                element("p", "Kviz je završen."),
-                gumb("Novi kviz", () => { podrucje.replaceChildren(); forma.hidden = false; }));
+                element("p", `Rezultat: ${r.brojTocnih} / ${r.brojPitanja} (${r.postotak} %)`, "pitanje"),
+                tablica,
+                novi);
         }
 
         function prikaziPitanje() {
@@ -222,6 +256,7 @@
             e.preventDefault();
             const rezultat = await posalji("/api/kvizovi", {
                 tip: document.getElementById("tip").value,
+                odabir: document.getElementById("odabir").value,
                 jezikID: Number(jezik.value),
                 brojPitanja: Number(document.getElementById("broj").value)
             });
