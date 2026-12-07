@@ -28,16 +28,36 @@
             <label>Situacija (neobavezno)
                 <input id="situacija" maxlength="300">
             </label>
-            <button type="submit">Dodaj frazu</button>
+            <button type="submit" id="spremi">Dodaj frazu</button>
+            <button type="button" id="odustani" class="sporedni" hidden>Odustani</button>
             <p id="poruka" class="greska" role="alert"></p>
         </form>
 
+        <!-- SCRUM-20 / SCRUM-21: filtriranje, pretraga i sortiranje -->
+        <div class="stupci">
+            <label>Prikaži jezik
+                <select id="filterJezik">
+                    <option value="">Svi jezici</option>
+                </select>
+            </label>
+            <label>Sortiraj
+                <select id="sortiranje">
+                    <option value="">Najnovije prve</option>
+                    <option value="jezik">Po jeziku</option>
+                </select>
+            </label>
+        </div>
+        <label>Pretraga
+            <input id="pretraga" type="search" placeholder="Traži po frazi ili prijevodu">
+        </label>
+
         <table>
             <thead>
-                <tr><th>Fraza</th><th>Prijevod</th><th>Jezik</th><th>Situacija</th></tr>
+                <tr><th>Fraza</th><th>Prijevod</th><th>Jezik</th><th>Situacija</th><th></th></tr>
             </thead>
             <tbody id="tablica"></tbody>
         </table>
+        <p id="prazno" hidden>Nema fraza za odabrane uvjete.</p>
     </main>
 
     <script>
@@ -45,8 +65,15 @@
         const tekst = document.getElementById("tekst");
         const znacenje = document.getElementById("znacenje");
         const situacija = document.getElementById("situacija");
+        const spremi = document.getElementById("spremi");
+        const odustani = document.getElementById("odustani");
         const poruka = document.getElementById("poruka");
         const tablica = document.getElementById("tablica");
+        const filterJezik = document.getElementById("filterJezik");
+        const sortiranje = document.getElementById("sortiranje");
+        const pretraga = document.getElementById("pretraga");
+
+        let uredujeSe = null;   // ID fraze koja se uređuje, null = dodavanje nove
 
         async function dohvati(url) {
             const odgovor = await fetch(url);
@@ -56,27 +83,79 @@
         }
 
         async function ucitajJezike() {
-            for (const j of await dohvati("/api/jezici"))
+            for (const j of await dohvati("/api/jezici")) {
                 jezik.add(new Option(j.naziv, j.id));
+                filterJezik.add(new Option(j.naziv, j.id));
+            }
+        }
+
+        function gumb(natpis, klasa, akcija) {
+            const g = document.createElement("button");
+            g.type = "button";
+            g.textContent = natpis;
+            g.className = klasa;
+            g.addEventListener("click", akcija);
+            return g;
         }
 
         async function ucitajFraze() {
-            const fraze = await dohvati("/api/fraze");
+            const upit = new URLSearchParams();
+            if (filterJezik.value) upit.set("jezikId", filterJezik.value);
+            if (pretraga.value.trim()) upit.set("pretraga", pretraga.value.trim());
+            if (sortiranje.value) upit.set("sortiranje", sortiranje.value);
+
+            const fraze = await dohvati(`/api/fraze?${upit}`);
             tablica.replaceChildren();
+            document.getElementById("prazno").hidden = fraze.length > 0;
 
             for (const f of fraze) {
                 const red = tablica.insertRow();
                 for (const vrijednost of [f.tekst, f.znacenje, f.jezik, f.situacija ?? ""])
                     red.insertCell().textContent = vrijednost;   // textContent – zaštita od ubacivanja HTML-a
+
+                red.insertCell().append(
+                    gumb("Uredi", "sporedni", () => zapocniUredivanje(f)),
+                    " ",
+                    gumb("Obriši", "opasno", () => obrisi(f)));
             }
+        }
+
+        // SCRUM-51: forma za unos služi i za uređivanje
+        function zapocniUredivanje(f) {
+            uredujeSe = f.id;
+            jezik.value = f.jezikId;
+            tekst.value = f.tekst;
+            znacenje.value = f.znacenje;
+            situacija.value = f.situacija ?? "";
+            spremi.textContent = "Spremi izmjene";
+            odustani.hidden = false;
+            poruka.textContent = "";
+            tekst.focus();
+        }
+
+        function zavrsiUredivanje() {
+            uredujeSe = null;
+            tekst.value = znacenje.value = situacija.value = "";
+            spremi.textContent = "Dodaj frazu";
+            odustani.hidden = true;
+        }
+
+        // SCRUM-52: brisanje uz potvrdu
+        async function obrisi(f) {
+            if (!confirm(`Obrisati frazu "${f.tekst}"?`)) return;
+
+            const odgovor = await fetch(`/api/fraze/${f.id}`, { method: "DELETE" });
+            if (odgovor.status === 401) { location.href = "index.html"; return; }
+            if (uredujeSe === f.id) zavrsiUredivanje();
+            await ucitajFraze();
         }
 
         document.getElementById("forma").addEventListener("submit", async (e) => {
             e.preventDefault();
             poruka.textContent = "";
 
-            const odgovor = await fetch("/api/fraze", {
-                method: "POST",
+            const odgovor = await fetch(uredujeSe ? `/api/fraze/${uredujeSe}` : "/api/fraze", {
+                method: uredujeSe ? "PUT" : "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     jezikID: Number(jezik.value),
@@ -94,9 +173,20 @@
             }
 
             // Jezik ostaje odabran radi bržeg unosa više fraza
-            tekst.value = znacenje.value = situacija.value = "";
+            zavrsiUredivanje();
             tekst.focus();
             await ucitajFraze();
+        });
+
+        odustani.addEventListener("click", zavrsiUredivanje);
+        filterJezik.addEventListener("change", ucitajFraze);
+        sortiranje.addEventListener("change", ucitajFraze);
+
+        // Pretraga kreće kad korisnik prestane tipkati
+        let odgoda;
+        pretraga.addEventListener("input", () => {
+            clearTimeout(odgoda);
+            odgoda = setTimeout(ucitajFraze, 300);
         });
 
         ucitajJezike();

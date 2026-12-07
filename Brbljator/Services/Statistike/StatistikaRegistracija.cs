@@ -8,7 +8,12 @@ public static class StatistikaRegistracija
     {
         services.AddScoped<IStatistikaCitanje, StatistikaRepozitorij>();
         services.AddScoped<IStatistikaPisanje, StatistikaRepozitorij>();
+        services.AddScoped<INizUcenjaCitanje, NizUcenjaRepozitorij>();
+        services.AddScoped<INizUcenjaPisanje, NizUcenjaRepozitorij>();
+
+        // OBSERVER: pretplata na završen kviz. Novi pretplatnik = nova klasa + jedna linija ovdje.
         services.AddScoped<IReakcijaNaZavrsenKviz, AzuriranjeStatistike>();
+        services.AddScoped<IReakcijaNaZavrsenKviz, AzuriranjeNizaUcenja>();
         return services;
     }
 }

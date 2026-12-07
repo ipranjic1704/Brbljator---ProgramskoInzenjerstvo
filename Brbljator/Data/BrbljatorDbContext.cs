@@ -11,6 +11,7 @@ public class BrbljatorDbContext(DbContextOptions<BrbljatorDbContext> options) : 
     public DbSet<Kviz> Kvizovi => Set<Kviz>();
     public DbSet<KvizFraza> KvizFraze => Set<KvizFraza>();
     public DbSet<Statistika> Statistike => Set<Statistika>();
+    public DbSet<NizUcenja> NizoviUcenja => Set<NizUcenja>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -87,6 +88,16 @@ public class BrbljatorDbContext(DbContextOptions<BrbljatorDbContext> options) : 
             .WithMany()
             .HasForeignKey(s => s.JezikID)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Niz uzastopnih dana učenja – jedan redak po korisniku
+        modelBuilder.Entity<NizUcenja>().ToTable("NizUcenja");
+        modelBuilder.Entity<NizUcenja>().HasKey(n => n.UserID);
+
+        modelBuilder.Entity<NizUcenja>()
+            .HasOne(n => n.Korisnik)
+            .WithMany()
+            .HasForeignKey(n => n.UserID)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // SCRUM-58: početni jezici
         modelBuilder.Entity<Jezik>().HasData(

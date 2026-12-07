@@ -44,11 +44,11 @@ builder.Services.AddStatistika();
 
 var app = builder.Build();
 
-// Kreiraj bazu i tablice ako ne postoje + dodaj testne korisnike
+// Kreiraj bazu ako ne postoji, u staroj bazi dodaj tablice koje nedostaju + dodaj testne korisnike
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<BrbljatorDbContext>();
-    db.Database.EnsureCreated();
+    NadopunaBaze.Pripremi(db, app.Logger);
     PocetniPodaci.Dodaj(db);
 }
 

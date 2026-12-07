@@ -13,6 +13,7 @@
             <a href="pocetna.html">Natrag</a>
         </div>
 
+        <p id="niz"></p>
         <p id="ukupno"></p>
         <table id="tablica" hidden>
             <thead>
@@ -26,6 +27,19 @@
     <script>
         const postotak = (tocnih, pitanja) => pitanja ? `${Math.round(100 * tocnih / pitanja)} %` : "–";
         const zbroj = (redci, polje) => redci.reduce((s, r) => s + r[polje], 0);
+
+        // Niz uzastopnih dana učenja
+        (async () => {
+            const odgovor = await fetch("/api/statistika/niz");
+            if (!odgovor.ok) return;
+            const niz = await odgovor.json();
+            const dana = (n) => n === 1 ? "dan" : "dana";
+            document.getElementById("niz").textContent = niz.trenutni > 0
+                ? `Učite ${niz.trenutni} ${dana(niz.trenutni)} zaredom (najdulji niz: ${niz.najdulji} ${dana(niz.najdulji)}).`
+                : niz.najdulji > 0
+                    ? `Niz učenja je prekinut. Najdulji niz: ${niz.najdulji} ${dana(niz.najdulji)}.`
+                    : "";
+        })();
 
         (async () => {
             const odgovor = await fetch("/api/statistika");
