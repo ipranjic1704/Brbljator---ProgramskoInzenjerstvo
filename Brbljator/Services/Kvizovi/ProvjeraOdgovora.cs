@@ -1,4 +1,5 @@
 using Brbljator.Models;
+using Brbljator.Services.Postavke;
 
 namespace Brbljator.Services.Kvizovi;
 
@@ -33,7 +34,8 @@ public class ProvjeraSamoprocjene : ProvjeraOdgovora
 
 public class ProvjeraTeksta : ProvjeraOdgovora
 {
-    private const int Najvise = 300;
+    // SINGLETON: ista granica kao za unos fraze, iz zajedničkih postavki
+    private static int Najvise => PostavkeBrbljatora.Instance.MaksDuljinaTeksta;
 
     public override bool Podrzava(TipKviza tip) =>
         tip is TipKviza.Abcd or TipKviza.Upisivanje or TipKviza.Povezivanje;
@@ -41,7 +43,7 @@ public class ProvjeraTeksta : ProvjeraOdgovora
     public override RezultatProvjere Provjeri(OdgovorZahtjev zahtjev, IReadOnlyCollection<string> prihvaceni)
     {
         var odgovor = zahtjev.Odgovor?.Trim() ?? "";
-        if (odgovor.Length is 0 or > Najvise)
+        if (odgovor.Length == 0 || odgovor.Length > Najvise)
             return new RezultatProvjere(false, Greska: $"Unesite odgovor (najviše {Najvise} znakova).");
 
         var trazeni = Kviz.Normaliziraj(odgovor);

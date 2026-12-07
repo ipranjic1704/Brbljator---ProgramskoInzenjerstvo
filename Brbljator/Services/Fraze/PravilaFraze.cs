@@ -1,4 +1,5 @@
 using Brbljator.Models;
+using Brbljator.Services.Postavke;
 
 namespace Brbljator.Services.Fraze;
 
@@ -29,7 +30,8 @@ public class PraviloObaveznaPolja : PraviloFraze
 // SQLite sam ne provjerava duljinu teksta
 public class PraviloDuljina : PraviloFraze
 {
-    private const int Najvise = 300;
+    // SINGLETON: granica se čita iz zajedničkih postavki, a ne iz lokalne konstante
+    private static int Najvise => PostavkeBrbljatora.Instance.MaksDuljinaTeksta;
 
     public override Task<string?> ProvjeriAsync(Fraza fraza) =>
         Task.FromResult<string?>(
@@ -46,7 +48,9 @@ public class PraviloBezDuplikata(IFrazaCitanje fraze) : PraviloFraze
         // Usporedba je u memoriji jer SQLite ne zna usporediti velika i mala slova poput Č i č
         var postojece = await fraze.ParoviAsync(fraza.UserID, fraza.JezikID);
 
+        // Kod uređivanja fraza se ne uspoređuje sama sa sobom (nova fraza ima FrazaID = 0)
         var vecPostoji = postojece.Any(p =>
+            p.Id != fraza.FrazaID &&
             string.Equals(p.Tekst, fraza.Tekst, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(p.Znacenje, fraza.Znacenje, StringComparison.OrdinalIgnoreCase));
 
