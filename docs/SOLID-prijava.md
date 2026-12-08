@@ -24,7 +24,7 @@ public partial class Korisnik
 | `KolacicServis` | izdavanje i poništavanje kolačića |
 | `AdminServis` | pravila administracije |
 | `ProvjeraPrijave` i izvedene klase | po jedna provjera |
-| `HasherLozinke` | usporedba lozinke s hashem |
+| `PasswordHasherAdapter` | hashiranje i usporedba lozinke (prije `HasherLozinke`, vidi [obrasci-racun.md](obrasci-racun.md)) |
 | `KorisnikRepozitorij` | pristup bazi |
 | `Korisnik` | samo podaci |
 
@@ -60,4 +60,6 @@ Sve provjere vraćaju `null` ili poruku, ne mijenjaju korisnika i ne bacaju izni
 
 ## Cijena
 
-Više datoteka i neizravnosti. Početni podaci (`PocetniPodaci`) i dalje izravno koriste `PasswordHasher`, jer se izvršavaju samo jednom pri stvaranju baze.
+Više datoteka i neizravnosti.
+
+Napomena: u fazi oblikovnih obrazaca `PocetniPodaci` više ne koriste `PasswordHasher` izravno, nego `KorisnikBuilder` i `PasswordHasherAdapter`, isto kao registracija.

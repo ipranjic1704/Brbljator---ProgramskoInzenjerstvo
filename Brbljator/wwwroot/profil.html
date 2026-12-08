@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Brbljator – moj profil</title>
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+    <!-- SCRUM-42: ekran profila -->
+    <main class="kartica">
+        <div class="zaglavlje">
+            <h1>Moj profil</h1>
+            <a href="pocetna.html">Natrag</a>
+        </div>
+        <form id="forma">
+            <label>Korisničko ime
+                <input id="ime" autocomplete="username" minlength="3" maxlength="50" required>
+            </label>
+            <label>E-mail
+                <input id="email" type="email" autocomplete="email" maxlength="100" required>
+            </label>
+            <label>Nova lozinka (ostavite prazno ako je ne mijenjate)
+                <input id="nova" type="password" autocomplete="new-password" maxlength="100">
+            </label>
+            <label>Ponovite novu lozinku
+                <input id="ponovljena" type="password" autocomplete="new-password">
+            </label>
+            <label>Trenutna lozinka (obavezno za svaku promjenu)
+                <input id="trenutna" type="password" autocomplete="current-password" required>
+            </label>
+            <button type="submit">Spremi promjene</button>
+            <p id="poruka" class="greska" role="alert"></p>
+        </form>
+    </main>
+
+    <script>
+        const ime = document.getElementById("ime");
+        const email = document.getElementById("email");
+        const nova = document.getElementById("nova");
+        const ponovljena = document.getElementById("ponovljena");
+        const trenutna = document.getElementById("trenutna");
+        const poruka = document.getElementById("poruka");
+
+        function prikazi(tekst, uspjeh) {
+            poruka.textContent = tekst;
+            poruka.className = uspjeh ? "tocno" : "greska";
+        }
+
+        (async () => {
+            const odgovor = await fetch("/api/profil");
+            if (odgovor.status === 401) { location.href = "index.html"; return; }   // nije prijavljen
+            if (!odgovor.ok) { prikazi("Profil nije moguće učitati.", false); return; }
+
+            const profil = await odgovor.json();
+            ime.value = profil.korisnickoIme;
+            email.value = profil.email;
+        })();
+
+        document.getElementById("forma").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            prikazi("", false);
+
+            if (nova.value !== ponovljena.value) {
+                prikazi("Nove lozinke se ne podudaraju.", false);
+                ponovljena.focus();
+                return;
+            }
+
+            // SCRUM-43: spremanje izmjena
+            const odgovor = await fetch("/api/profil", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    korisnickoIme: ime.value,
+                    email: email.value,
+                    trenutnaLozinka: trenutna.value,
+                    novaLozinka: nova.value
+                })
+            });
+            if (odgovor.status === 401) { location.href = "index.html"; return; }
+
+            if (!odgovor.ok) {
+                const podaci = await odgovor.json().catch(() => ({}));
+                prikazi(podaci.poruka ?? "Spremanje nije uspjelo.", false);
+                return;
+            }
+
+            trenutna.value = nova.value = ponovljena.value = "";
+            prikazi("Promjene su spremljene.", true);
+        });
+    </script>
+</body>
+</html>

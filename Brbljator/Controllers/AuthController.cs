@@ -7,7 +7,10 @@ namespace Brbljator.Controllers;
 // S: kontroler se bavi samo HTTP-om
 [ApiController]
 [Route("api/auth")]
-public class AuthController(IPrijavaServis prijava, IKolacicServis kolacic) : ControllerBase
+public class AuthController(
+    IPrijavaServis prijava,
+    IKolacicServis kolacic,
+    IzmjenaRacuna<RegistracijaZahtjev> registracija) : ControllerBase
 {
     // SCRUM-14: POST /api/auth/login
     [HttpPost("login")]
@@ -22,6 +25,18 @@ public class AuthController(IPrijavaServis prijava, IKolacicServis kolacic) : Co
 
         await kolacic.IzdajAsync(HttpContext, korisnik);
         return Ok(new { id = korisnik.IDUser, korisnickoIme = korisnik.KorisnickoIme, isAdmin = korisnik.IsAdmin });
+    }
+
+    // SCRUM-13: POST /api/auth/registracija – novi korisnik je odmah prijavljen
+    [HttpPost("registracija")]
+    public async Task<IActionResult> Registracija(RegistracijaZahtjev zahtjev)
+    {
+        var rezultat = await registracija.IzvrsiAsync(zahtjev);
+        if (rezultat.Korisnik is not { } korisnik)
+            return BadRequest(new { poruka = rezultat.Greska });
+
+        await kolacic.IzdajAsync(HttpContext, korisnik);
+        return StatusCode(StatusCodes.Status201Created, new { id = korisnik.IDUser, korisnickoIme = korisnik.KorisnickoIme });
     }
 
     // POST /api/auth/logout
