@@ -24,54 +24,17 @@
         <p id="poruka" class="greska" role="alert"></p>
     </main>
 
-    <script>
-        const postotak = (tocnih, pitanja) => pitanja ? `${Math.round(100 * tocnih / pitanja)} %` : "–";
-        const zbroj = (redci, polje) => redci.reduce((s, r) => s + r[polje], 0);
+    <script type="module">
+        import { ApiKlijent } from "./js/api.js";
+        import { StatistikaStranica } from "./js/statistika.js";
 
-        // Niz uzastopnih dana učenja
-        (async () => {
-            const odgovor = await fetch("/api/statistika/niz");
-            if (!odgovor.ok) return;
-            const niz = await odgovor.json();
-            const dana = (n) => n === 1 ? "dan" : "dana";
-            document.getElementById("niz").textContent = niz.trenutni > 0
-                ? `Učite ${niz.trenutni} ${dana(niz.trenutni)} zaredom (najdulji niz: ${niz.najdulji} ${dana(niz.najdulji)}).`
-                : niz.najdulji > 0
-                    ? `Niz učenja je prekinut. Najdulji niz: ${niz.najdulji} ${dana(niz.najdulji)}.`
-                    : "";
-        })();
-
-        (async () => {
-            const odgovor = await fetch("/api/statistika");
-            if (odgovor.status === 401) { location.href = "index.html"; return; }
-            if (!odgovor.ok) {
-                document.getElementById("poruka").textContent = "Statistiku nije moguće učitati.";
-                return;
-            }
-
-            const redci = await odgovor.json();
-            const ukupno = document.getElementById("ukupno");
-            if (redci.length === 0) {
-                ukupno.textContent = "Još niste završili nijedan kviz.";
-                return;
-            }
-
-            const tocnih = zbroj(redci, "brojTocnih");
-            const pitanja = zbroj(redci, "brojPitanja");
-            ukupno.textContent = `Ukupno kvizova: ${zbroj(redci, "brojKvizova")}, ` +
-                `točnih odgovora: ${tocnih} / ${pitanja} (${postotak(tocnih, pitanja)})`;
-
-            const tijelo = document.querySelector("#tablica tbody");
-            for (const r of redci) {
-                const redak = tijelo.insertRow();
-                // SQLite ne čuva oznaku UTC, pa se "Z" dodaje ovdje
-                const datum = new Date(r.zadnjiKviz.endsWith("Z") ? r.zadnjiKviz : r.zadnjiKviz + "Z");
-                for (const vrijednost of [r.jezik, r.brojKvizova, `${r.brojTocnih} / ${r.brojPitanja}`,
-                        postotak(r.brojTocnih, r.brojPitanja), datum.toLocaleDateString("hr-HR")])
-                    redak.insertCell().textContent = vrijednost;
-            }
-            document.getElementById("tablica").hidden = false;
-        })();
+        new StatistikaStranica(new ApiKlijent(), {
+            niz: document.getElementById("niz"),
+            poruka: document.getElementById("poruka"),
+            ukupno: document.getElementById("ukupno"),
+            tablica: document.getElementById("tablica"),
+            tijelo: document.querySelector("#tablica tbody")
+        }).pokreni();
     </script>
 </body>
 </html>

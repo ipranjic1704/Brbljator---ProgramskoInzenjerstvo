@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [master, "feature/**"]
+  pull_request:
+    branches: [master]
+
+jobs:
+  backend:
+    name: Backend testovi (.NET 8)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        run: dotnet restore Brbljator.sln
+
+      - name: Build
+        run: dotnet build Brbljator.sln --no-restore -c Release
+
+      # Unit i integracijski testovi; coverlet ruši build ako pokrivenost padne ispod 80 %
+      - name: Testovi i pokrivenost
+        run: >
+          dotnet test Brbljator.Tests/Brbljator.Tests.csproj --no-build -c Release
+          -p:CollectCoverage=true
+          -p:CoverletOutputFormat=cobertura
+          -p:CoverletOutput=${{ github.workspace }}/coverage/backend/
+          -p:Threshold=80
+          -p:ThresholdType=line%2Cbranch%2Cmethod
+          -p:ThresholdStat=total
+
+      - name: HTML izvještaj pokrivenosti
+        if: always()
+        run: |
+          dotnet tool restore
+          dotnet reportgenerator -reports:coverage/backend/coverage.cobertura.xml \
+            -targetdir:coverage/backend/report -reporttypes:"Html;TextSummary"
+
+      - name: Spremi izvještaj
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-pokrivenost
+          path: coverage/backend/report
+
+  frontend:
+    name: Frontend testovi (Vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Integracijski testovi dižu pravi backend, pa treba i .NET
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: Brbljator.Frontend.Tests/package-lock.json
+
+      - name: Instalacija
+        working-directory: Brbljator.Frontend.Tests
+        run: npm ci
+
+      # Unit i integracijski testovi zajedno; Vitest ruši build ako pokrivenost padne ispod 80 %
+      - name: Testovi i pokrivenost
+        working-directory: Brbljator.Frontend.Tests
+        run: npx vitest run --coverage
+
+      - name: Spremi izvještaj
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-pokrivenost
+          path: Brbljator.Frontend.Tests/coverage

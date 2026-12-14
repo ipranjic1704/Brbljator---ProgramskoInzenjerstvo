@@ -61,3 +61,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Potrebno da integracijski testovi (WebApplicationFactory<Program>) mogu pokrenuti aplikaciju
+public partial class Program { }
