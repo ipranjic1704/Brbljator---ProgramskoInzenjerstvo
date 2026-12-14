@@ -31,7 +31,7 @@ jobs:
           -p:CoverletOutputFormat=cobertura
           -p:CoverletOutput=${{ github.workspace }}/coverage/backend/
           -p:Threshold=80
-          -p:ThresholdType=line,branch,method
+          -p:ThresholdType=line%2Cbranch%2Cmethod
           -p:ThresholdStat=total
 
       - name: HTML izvještaj pokrivenosti

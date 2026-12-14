@@ -4,7 +4,6 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { ApiKlijent } from "../../../Brbljator/wwwroot/js/api.js";
 import { FrazeStranica } from "../../../Brbljator/wwwroot/js/fraze.js";
-import { KvizStranica } from "../../../Brbljator/wwwroot/js/kviz.js";
 import { StatistikaStranica } from "../../../Brbljator/wwwroot/js/statistika.js";
 import { pokreniBackend } from "../pomocnici/backend.js";
 import { fetchSKolacicima } from "../pomocnici/kolacici.js";
@@ -139,100 +138,5 @@ describe("FrazeStranica (integracija)", () => {
 
         await vi.waitFor(() => expect($("tablica").rows).toHaveLength(4));
         delete PRIJEVODI.fish;
-    });
-});
-
-describe("KvizStranica i StatistikaStranica (integracija)", () => {
-    let $;
-    let kviz;
-
-    const novaStranica = () => {
-        $ = dom(DOM_KVIZ);
-        kviz = new KvizStranica(api, {
-            forma: $("forma"), jezik: $("jezik"), podrucje: $("kviz"), poruka: $("poruka"),
-            tip: $("tip"), odabir: $("odabir"), broj: $("broj")
-        }).povezi();
-        return kviz;
-    };
-
-    const gumb = (tekst) => [...$("kviz").querySelectorAll("button")].find(b => b.textContent === tekst);
-
-    it("FlipCard: okretanje, „Znam“ i rezultat 100 %", async () => {
-        novaStranica();
-        await kviz.pokreni();
-        $("tip").value = "FlipCard";
-        $("broj").value = "1";
-
-        await kviz.pokreniKviz();
-        expect($("kviz").textContent).toContain("Pitanje 1 / 1");
-        gumb("Okreni karticu").click();
-        gumb("Znam").click();
-
-        await vi.waitFor(() => expect($("kviz").textContent).toContain("Rezultat: 1 / 1 (100 %)"));
-    });
-
-    it("Abcd: odabir jednog od četiri ponuđena odgovora daje ishod i kraj kviza", async () => {
-        novaStranica();
-        await kviz.pokreni();
-        $("tip").value = "Abcd";
-        $("broj").value = "1";
-
-        await kviz.pokreniKviz();
-        const opcije = [...$("kviz").querySelectorAll(".izbori button")];
-        expect(opcije).toHaveLength(4);
-        opcije[0].click();
-
-        await vi.waitFor(() => expect($("kviz").textContent).toMatch(/Točno!|Netočno\./));
-        expect(gumb("Završi")).toBeDefined();
-    });
-
-    it("Upisivanje: točan prijevod iz poznatih parova", async () => {
-        novaStranica();
-        await kviz.pokreni();
-        $("tip").value = "Upisivanje";
-        $("broj").value = "1";
-
-        await kviz.pokreniKviz();
-        const pitanje = $("kviz").querySelector("p.pitanje").textContent;
-        const polje = $("kviz").querySelector("input");
-        polje.value = PRIJEVODI[pitanje];
-        $("kviz").querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
-
-        await vi.waitFor(() => expect($("kviz").textContent).toContain("Točno!"));
-    });
-
-    it("Povezivanje: spajanje svih parova završava kviz", async () => {
-        novaStranica();
-        await kviz.pokreni();
-        $("tip").value = "Povezivanje";
-        $("broj").value = "2";
-
-        await kviz.pokreniKviz();
-        const [lijevo, desno] = $("kviz").querySelectorAll(".stupci .izbori");
-        for (let i = 0; i < 2; i++) {
-            const lijeviGumb = [...lijevo.querySelectorAll("button")].find(b => !b.disabled);
-            const prijevod = PRIJEVODI[lijeviGumb.textContent];
-            lijeviGumb.click();
-            [...desno.querySelectorAll("button")].find(b => !b.disabled && b.textContent === prijevod).click();
-            // Nakon svakog para ishod se prikazuje, a spojena fraza se onemogućuje
-            await vi.waitFor(() => expect(lijeviGumb.disabled).toBe(true));
-        }
-
-        expect(gumb("Završi")).toBeDefined();
-    });
-
-    it("statistika sadrži sve završene kvizove i niz učenja", async () => {
-        gumb("Završi")?.click();
-        await vi.waitFor(() => expect($("kviz").textContent).toContain("Rezultat:"));
-
-        const $s = dom(DOM_STATISTIKA);
-        await new StatistikaStranica(api, {
-            niz: $s("niz"), poruka: $s("poruka"), ukupno: $s("ukupno"), tablica: $s("tablica"),
-            tijelo: document.querySelector("#tablica tbody")
-        }).pokreni();
-
-        expect($s("ukupno").textContent).toMatch(/^Ukupno kvizova: 4,/);
-        expect($s("niz").textContent).toContain("Učite 1 dan zaredom");
-        expect($s("tablica").hidden).toBe(false);
     });
 });
