@@ -1,0 +1,17 @@
+{
+  "name": "brbljator-frontend-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Unit i integracijski testovi za JavaScript klase u Brbljator/wwwroot/js",
+  "scripts": {
+    "test": "vitest run --coverage",
+    "test:unit": "vitest run tests/unit",
+    "test:integracija": "vitest run tests/integracija"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
+    "vitest": "^5.1.2"
+  }
+}
