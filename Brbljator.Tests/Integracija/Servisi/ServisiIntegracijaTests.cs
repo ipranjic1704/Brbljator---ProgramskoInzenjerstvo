@@ -217,12 +217,15 @@ public class ServisiIntegracijaTests : IDisposable
         var p = scope.ServiceProvider;
         var servis = p.GetRequiredService<IFrazaServis>();
         var dog = (await servis.DodajAsync(korisnik, new FrazaZahtjev("dog", "pas", null, 1))).Id!.Value;
-        await servis.DodajAsync(korisnik, new FrazaZahtjev("cat", "mačka", null, 1));
         var fasada = p.GetRequiredService<KvizFasada>();
 
-        // Prvi kviz: na "dog" netočno
+        // Prvi kviz ima samo jednu frazu ("dog"), pa nasumični odabir ne može izabrati drugu.
+        // Bez toga test bi slučajno prolazio samo kad bi kviz izabrao "dog".
         var prvi = await fasada.NoviAsync(korisnik, new NoviKvizZahtjev(TipKviza.Upisivanje, 1, 1, NacinOdabira.Nasumicno));
         await fasada.OdgovoriAsync(korisnik, prvi.Kviz!.Id, new OdgovorZahtjev(dog, "krivo", null));
+
+        // Tek sada dodajemo drugu frazu; ona nema greške pa mora ići iza "dog"
+        await servis.DodajAsync(korisnik, new FrazaZahtjev("cat", "mačka", null, 1));
 
         var drugi = await fasada.NoviAsync(korisnik, new NoviKvizZahtjev(TipKviza.Upisivanje, 1, 1, NacinOdabira.PoGreskama));
 
