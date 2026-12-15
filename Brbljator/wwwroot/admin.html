@@ -22,61 +22,15 @@
         </table>
     </main>
 
-    <script>
-        const tablica = document.getElementById("tablica");
-        const poruka = document.getElementById("poruka");
+    <script type="module">
+        import { ApiKlijent } from "./js/api.js";
+        import { AdminStranica } from "./js/admin.js";
 
-        function celija(red, tekst) {
-            const td = red.insertCell();
-            td.textContent = tekst;   // textContent, ne innerHTML – zaštita od ubacivanja HTML-a
-            return td;
-        }
-
-        async function ucitaj() {
-            const odgovor = await fetch("/api/admin/korisnici");
-            if (odgovor.status === 401) { location.href = "index.html"; return; }    // nije prijavljen
-            if (odgovor.status === 403) { location.href = "pocetna.html"; return; }  // nije admin (SCRUM-45)
-
-            const korisnici = await odgovor.json();
-            tablica.replaceChildren();
-
-            for (const k of korisnici) {
-                const red = tablica.insertRow();
-                celija(red, k.id);
-                celija(red, k.korisnickoIme);
-                celija(red, k.email);
-                celija(red, k.isAdmin ? "administrator" : "korisnik");
-                celija(red, k.blokiran ? "blokiran" : "aktivan");
-
-                const gumb = document.createElement("button");
-                gumb.textContent = k.blokiran ? "Odblokiraj" : "Blokiraj";
-                if (!k.blokiran) gumb.className = "opasno";
-                gumb.addEventListener("click", () => promijeniBlokadu(k.id, !k.blokiran));
-                red.insertCell().appendChild(gumb);
-            }
-        }
-
-        // SCRUM-16: blokiranje / odblokiranje
-        async function promijeniBlokadu(id, blokiran) {
-            poruka.textContent = "";
-            const odgovor = await fetch(`/api/admin/korisnici/${id}/blokiran`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(blokiran)
-            });
-            if (!odgovor.ok) {
-                const podaci = await odgovor.json().catch(() => ({}));
-                poruka.textContent = podaci.poruka ?? "Promjena nije uspjela.";
-            }
-            await ucitaj();
-        }
-
-        document.getElementById("odjava").addEventListener("click", async () => {
-            await fetch("/api/auth/logout", { method: "POST" });
-            location.href = "index.html";
-        });
-
-        ucitaj();
+        new AdminStranica(new ApiKlijent(), {
+            tablica: document.getElementById("tablica"),
+            poruka: document.getElementById("poruka"),
+            odjava: document.getElementById("odjava")
+        }).povezi().ucitaj();
     </script>
 </body>
 </html>

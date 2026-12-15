@@ -19,18 +19,14 @@
         <p><a href="profil.html">Moj profil</a></p>
     </main>
 
-    <script>
-        (async () => {
-            const odgovor = await fetch("/api/auth/ja");
-            if (!odgovor.ok) { location.href = "index.html"; return; }   // nije prijavljen
-            const ja = await odgovor.json();
-            document.getElementById("korisnik").textContent = ja.korisnickoIme;
-        })();
+    <script type="module">
+        import { ApiKlijent } from "./js/api.js";
+        import { PocetnaStranica } from "./js/pocetna.js";
 
-        document.getElementById("odjava").addEventListener("click", async () => {
-            await fetch("/api/auth/logout", { method: "POST" });
-            location.href = "index.html";
-        });
+        new PocetnaStranica(new ApiKlijent(), {
+            korisnik: document.getElementById("korisnik"),
+            odjava: document.getElementById("odjava")
+        }).povezi().pokreni();
     </script>
 </body>
 </html>

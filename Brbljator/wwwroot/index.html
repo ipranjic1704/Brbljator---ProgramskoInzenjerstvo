@@ -25,32 +25,16 @@
         <p>Nemate račun? <a href="registracija.html">Registrirajte se</a></p>
     </main>
 
-    <script>
-        const ime = document.getElementById("ime");
-        const lozinka = document.getElementById("lozinka");
-        const poruka = document.getElementById("poruka");
+    <script type="module">
+        import { ApiKlijent } from "./js/api.js";
+        import { PrijavaStranica } from "./js/prijava.js";
 
-        document.getElementById("forma").addEventListener("submit", async (e) => {
-            e.preventDefault();
-            poruka.textContent = "";
-
-            const odgovor = await fetch("/api/auth/login", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ korisnickoIme: ime.value, lozinka: lozinka.value })
-            });
-            const podaci = await odgovor.json().catch(() => ({}));
-
-            if (!odgovor.ok) {
-                poruka.textContent = podaci.poruka ?? "Prijava nije uspjela.";
-                lozinka.value = "";
-                lozinka.focus();
-                return;
-            }
-
-            // Admin ide na upravljanje korisnicima, ostali na početnu
-            location.href = podaci.isAdmin ? "admin.html" : "pocetna.html";
-        });
+        new PrijavaStranica(new ApiKlijent(), {
+            forma: document.getElementById("forma"),
+            ime: document.getElementById("ime"),
+            lozinka: document.getElementById("lozinka"),
+            poruka: document.getElementById("poruka")
+        }).povezi();
     </script>
 </body>
 </html>
