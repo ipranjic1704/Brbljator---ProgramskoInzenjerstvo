@@ -34,61 +34,19 @@
         </form>
     </main>
 
-    <script>
-        const ime = document.getElementById("ime");
-        const email = document.getElementById("email");
-        const nova = document.getElementById("nova");
-        const ponovljena = document.getElementById("ponovljena");
-        const trenutna = document.getElementById("trenutna");
-        const poruka = document.getElementById("poruka");
+    <script type="module">
+        import { ApiKlijent } from "./js/api.js";
+        import { ProfilStranica } from "./js/profil.js";
 
-        function prikazi(tekst, uspjeh) {
-            poruka.textContent = tekst;
-            poruka.className = uspjeh ? "tocno" : "greska";
-        }
-
-        (async () => {
-            const odgovor = await fetch("/api/profil");
-            if (odgovor.status === 401) { location.href = "index.html"; return; }   // nije prijavljen
-            if (!odgovor.ok) { prikazi("Profil nije moguće učitati.", false); return; }
-
-            const profil = await odgovor.json();
-            ime.value = profil.korisnickoIme;
-            email.value = profil.email;
-        })();
-
-        document.getElementById("forma").addEventListener("submit", async (e) => {
-            e.preventDefault();
-            prikazi("", false);
-
-            if (nova.value !== ponovljena.value) {
-                prikazi("Nove lozinke se ne podudaraju.", false);
-                ponovljena.focus();
-                return;
-            }
-
-            // SCRUM-43: spremanje izmjena
-            const odgovor = await fetch("/api/profil", {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    korisnickoIme: ime.value,
-                    email: email.value,
-                    trenutnaLozinka: trenutna.value,
-                    novaLozinka: nova.value
-                })
-            });
-            if (odgovor.status === 401) { location.href = "index.html"; return; }
-
-            if (!odgovor.ok) {
-                const podaci = await odgovor.json().catch(() => ({}));
-                prikazi(podaci.poruka ?? "Spremanje nije uspjelo.", false);
-                return;
-            }
-
-            trenutna.value = nova.value = ponovljena.value = "";
-            prikazi("Promjene su spremljene.", true);
-        });
+        new ProfilStranica(new ApiKlijent(), {
+            forma: document.getElementById("forma"),
+            ime: document.getElementById("ime"),
+            email: document.getElementById("email"),
+            trenutna: document.getElementById("trenutna"),
+            nova: document.getElementById("nova"),
+            ponovljena: document.getElementById("ponovljena"),
+            poruka: document.getElementById("poruka")
+        }).povezi().pokreni();
     </script>
 </body>
 </html>
