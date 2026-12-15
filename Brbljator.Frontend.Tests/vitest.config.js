@@ -18,8 +18,7 @@ export default defineConfig({
         thresholds: {
             lines: 80,
             functions: 80,
-            // Privremeno 75: Dinini i Tonyjevi frontend testovi nisu u ovom PR-u. Vratiti na 80 nakon njihovog merge-a.
-            branches: 75,
+            branches: 80,
             statements: 80
         }
     }
