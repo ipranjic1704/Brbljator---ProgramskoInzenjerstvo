@@ -42,6 +42,8 @@ builder.Services.AddFraze();
 builder.Services.AddKvizovi();
 builder.Services.AddStatistika();
 
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
+
 var app = builder.Build();
 
 // Kreiraj bazu ako ne postoji, u staroj bazi dodaj tablice koje nedostaju + dodaj testne korisnike
@@ -59,8 +61,16 @@ app.Use(async (context, next) =>
         "default-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'";
     h["X-Content-Type-Options"] = "nosniff";
     h["X-Frame-Options"] = "DENY";
+
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        h["Cache-Control"] = "no-store";
+        h["Pragma"] = "no-cache";
+    }
+
     await next();
 });
+
 
 app.UseDefaultFiles();   // "/" otvara wwwroot/index.html
 app.UseStaticFiles();    // HTML/CSS iz mape wwwroot
