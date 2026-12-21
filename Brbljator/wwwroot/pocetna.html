@@ -19,14 +19,6 @@
         <p><a href="profil.html">Moj profil</a></p>
     </main>
 
-    <script type="module">
-        import { ApiKlijent } from "./js/api.js";
-        import { PocetnaStranica } from "./js/pocetna.js";
-
-        new PocetnaStranica(new ApiKlijent(), {
-            korisnik: document.getElementById("korisnik"),
-            odjava: document.getElementById("odjava")
-        }).povezi().pokreni();
-    </script>
+    <script type="module" src="js/pokretanje/pocetna.js"></script>
 </body>
 </html>

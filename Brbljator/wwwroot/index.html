@@ -25,16 +25,6 @@
         <p>Nemate račun? <a href="registracija.html">Registrirajte se</a></p>
     </main>
 
-    <script type="module">
-        import { ApiKlijent } from "./js/api.js";
-        import { PrijavaStranica } from "./js/prijava.js";
-
-        new PrijavaStranica(new ApiKlijent(), {
-            forma: document.getElementById("forma"),
-            ime: document.getElementById("ime"),
-            lozinka: document.getElementById("lozinka"),
-            poruka: document.getElementById("poruka")
-        }).povezi();
-    </script>
+    <script type="module" src="js/pokretanje/prijava.js"></script>
 </body>
 </html>

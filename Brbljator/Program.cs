@@ -52,6 +52,16 @@ using (var scope = app.Services.CreateScope())
     PocetniPodaci.Dodaj(db);
 }
 
+app.Use(async (context, next) =>
+{
+    var h = context.Response.Headers;
+    h["Content-Security-Policy"] =
+        "default-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'";
+    h["X-Content-Type-Options"] = "nosniff";
+    h["X-Frame-Options"] = "DENY";
+    await next();
+});
+
 app.UseDefaultFiles();   // "/" otvara wwwroot/index.html
 app.UseStaticFiles();    // HTML/CSS iz mape wwwroot
 

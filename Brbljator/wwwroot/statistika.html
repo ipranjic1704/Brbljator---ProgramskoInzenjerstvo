@@ -24,17 +24,6 @@
         <p id="poruka" class="greska" role="alert"></p>
     </main>
 
-    <script type="module">
-        import { ApiKlijent } from "./js/api.js";
-        import { StatistikaStranica } from "./js/statistika.js";
-
-        new StatistikaStranica(new ApiKlijent(), {
-            niz: document.getElementById("niz"),
-            poruka: document.getElementById("poruka"),
-            ukupno: document.getElementById("ukupno"),
-            tablica: document.getElementById("tablica"),
-            tijelo: document.querySelector("#tablica tbody")
-        }).pokreni();
-    </script>
+    <script type="module" src="js/pokretanje/statistika.js"></script>
 </body>
 </html>
