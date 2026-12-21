@@ -34,19 +34,6 @@
         </form>
     </main>
 
-    <script type="module">
-        import { ApiKlijent } from "./js/api.js";
-        import { ProfilStranica } from "./js/profil.js";
-
-        new ProfilStranica(new ApiKlijent(), {
-            forma: document.getElementById("forma"),
-            ime: document.getElementById("ime"),
-            email: document.getElementById("email"),
-            trenutna: document.getElementById("trenutna"),
-            nova: document.getElementById("nova"),
-            ponovljena: document.getElementById("ponovljena"),
-            poruka: document.getElementById("poruka")
-        }).povezi().pokreni();
-    </script>
+    <script type="module" src="js/pokretanje/profil.js"></script>
 </body>
 </html>
